@@ -1,4 +1,4 @@
-export type PlaybackMode = "web" | "mpv";
+﻿export type PlaybackMode = "web" | "mpv";
 export type MpvPresentation = "jellyfin" | "user";
 export type MpvProvider = "mpv" | "mpv.net" | "unknown";
 export type MpvExecutableSource =
@@ -26,6 +26,12 @@ export interface ServerProfile {
 
 export type ServerConnectionState = "saved" | "checking" | "online" | "offline";
 
+export interface DiscordPresenceSettings {
+  enabled: boolean;
+  clientId: string;
+  shareArtwork: boolean;
+}
+
 export interface ServerConnectionStatus {
   state: ServerConnectionState;
   message?: string;
@@ -41,6 +47,7 @@ export interface AppSettings {
   mpvPath?: string;
   mpvProfile?: string;
   seriesTrackRules: SeriesTrackRule[];
+  discordPresence: DiscordPresenceSettings;
 }
 
 export interface SettingsSnapshot {
@@ -51,6 +58,8 @@ export interface SettingsSnapshot {
   mpvProfile: string;
   mpvDiagnostic: MpvDiagnostic;
   appVersion: string;
+  discordPresence: DiscordPresenceSettings;
+  discordConnected: boolean;
 }
 
 export interface MpvProfileSummary {
@@ -124,6 +133,8 @@ export interface ServerManagerSnapshot {
   connectionError?: string;
   statusMessage?: string;
   appVersion: string;
+  discordPresence: DiscordPresenceSettings;
+  discordConnected: boolean;
 }
 
 export interface SaveServerRequest {

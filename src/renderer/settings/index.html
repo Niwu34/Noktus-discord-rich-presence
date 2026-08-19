@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -119,6 +119,66 @@
             <input id="mpv-fullscreen" name="startMpvFullscreen" type="checkbox" />
             <span>Start MPV fullscreen</span>
           </label>
+        </section>
+
+        <section id="discord-settings" aria-labelledby="discord-heading">
+          <h2 id="discord-heading">Discord Rich Presence</h2>
+
+          <aside class="mpv-setup" aria-labelledby="discord-setup-heading">
+            <span>
+              <strong id="discord-setup-heading"
+                >Show what you're watching on Discord</strong
+              >
+              <small>
+                Create a free application at the Discord Developer Portal and paste its
+                Client ID below. Noktus never sees your Discord account; it only talks
+                to the local Discord app over its Rich Presence connection.
+              </small>
+            </span>
+            <nav aria-label="Discord developer portal">
+              <a
+                id="discord-developer-portal"
+                href="https://discord.com/developers/applications"
+                target="_blank"
+                rel="noreferrer"
+                >Open Developer Portal</a
+              >
+            </nav>
+          </aside>
+
+          <label class="check" for="discord-enabled">
+            <input id="discord-enabled" name="discordEnabled" type="checkbox" />
+            <span>Enable Discord Rich Presence</span>
+          </label>
+
+          <label class="field" for="discord-client-id">
+            <span>Application Client ID</span>
+            <input
+              id="discord-client-id"
+              name="discordClientId"
+              type="text"
+              inputmode="numeric"
+              placeholder="e.g. 1234567890123456789"
+              maxlength="32"
+              spellcheck="false"
+            />
+            <small
+              >Found on your application's General Information page in the Developer
+              Portal.</small
+            >
+          </label>
+
+          <label class="check" for="discord-artwork">
+            <input id="discord-artwork" name="discordShareArtwork" type="checkbox" />
+            <span>Show poster artwork</span>
+          </label>
+
+          <div id="discord-status" class="mpv-diagnostic" data-kind="pending">
+            <span>
+              <strong id="discord-status-title">Discord status unknown</strong>
+              <small id="discord-status-detail">Save your settings to connect.</small>
+            </span>
+          </div>
         </section>
 
         <p id="status" role="status" aria-live="polite"></p>

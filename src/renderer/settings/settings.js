@@ -1,4 +1,4 @@
-"use strict";
+﻿"use strict";
 
 const form = document.getElementById("settings-form");
 const playbackMode = document.getElementById("playback-mode");
@@ -15,6 +15,13 @@ const testMpv = document.getElementById("test-mpv");
 const mpvDiagnostic = document.getElementById("mpv-diagnostic");
 const mpvDiagnosticTitle = document.getElementById("mpv-diagnostic-title");
 const mpvDiagnosticDetail = document.getElementById("mpv-diagnostic-detail");
+const discordSettings = document.getElementById("discord-settings");
+const discordEnabled = document.getElementById("discord-enabled");
+const discordClientId = document.getElementById("discord-client-id");
+const discordArtwork = document.getElementById("discord-artwork");
+const discordStatus = document.getElementById("discord-status");
+const discordStatusTitle = document.getElementById("discord-status-title");
+const discordStatusDetail = document.getElementById("discord-status-detail");
 const cancel = document.getElementById("cancel");
 const save = document.getElementById("save");
 const status = document.getElementById("status");
@@ -22,6 +29,27 @@ const version = document.getElementById("version");
 
 function updateMpvState() {
   mpvSettings.classList.toggle("inactive", playbackMode.value !== "mpv");
+}
+
+function updateDiscordState() {
+  discordSettings.classList.toggle("inactive", !discordEnabled.checked);
+}
+
+function renderDiscordStatus(discordPresence, discordConnected) {
+  if (!discordPresence || !discordPresence.enabled) {
+    discordStatus.dataset.kind = "pending";
+    discordStatusTitle.textContent = "Discord Rich Presence is off";
+    discordStatusDetail.textContent =
+      "Enable it and add a Client ID, then save to connect.";
+    return;
+  }
+  discordStatus.dataset.kind = discordConnected ? "success" : "warning";
+  discordStatusTitle.textContent = discordConnected
+    ? "Connected to Discord"
+    : "Waiting for Discord";
+  discordStatusDetail.textContent = discordConnected
+    ? "Your current title will appear on your profile while you watch."
+    : "Noktus will connect automatically once the Discord desktop app is running.";
 }
 
 function setBusy(value) {
@@ -94,8 +122,13 @@ async function initialize() {
     mpvProfile.value = settings.mpvProfile || "";
     mpvFullscreen.checked = settings.startMpvFullscreen;
     renderMpvDiagnostic(settings.mpvDiagnostic);
+    discordEnabled.checked = Boolean(settings.discordPresence?.enabled);
+    discordClientId.value = settings.discordPresence?.clientId || "";
+    discordArtwork.checked = settings.discordPresence?.shareArtwork !== false;
+    renderDiscordStatus(settings.discordPresence, settings.discordConnected);
     version.textContent = `Noktus ${settings.appVersion}`;
     updateMpvState();
+    updateDiscordState();
     playbackMode.focus();
   } catch (error) {
     setStatus(`Could not load settings: ${errorMessage(error)}`);
@@ -105,6 +138,7 @@ async function initialize() {
 
 playbackMode.addEventListener("change", updateMpvState);
 mpvPath.addEventListener("input", () => renderMpvDiagnostic(null));
+discordEnabled.addEventListener("change", updateDiscordState);
 cancel.addEventListener("click", () => window.close());
 browseMpv.addEventListener("click", async () => {
   setStatus("");
@@ -175,16 +209,29 @@ discoverMpvProfiles.addEventListener("click", async () => {
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
+  const trimmedClientId = discordClientId.value.trim();
+  if (discordEnabled.checked && !/^\d{5,32}$/.test(trimmedClientId)) {
+    setStatus(
+      "Enter a valid Discord Application Client ID (numbers only) to enable Rich Presence.",
+    );
+    return;
+  }
   setStatus("Saving settings...", "pending");
   setBusy(true);
   try {
-    await window.settingsApi.save({
+    const settings = await window.settingsApi.save({
       playbackMode: playbackMode.value,
       mpvPath: mpvPath.value,
       mpvPresentation: mpvPresentation.value,
       mpvProfile: mpvProfile.value,
       startMpvFullscreen: mpvFullscreen.checked,
+      discordPresence: {
+        enabled: discordEnabled.checked,
+        clientId: trimmedClientId,
+        shareArtwork: discordArtwork.checked,
+      },
     });
+    renderDiscordStatus(settings.discordPresence, settings.discordConnected);
     setStatus("Settings saved.", "success");
   } catch (error) {
     setStatus(errorMessage(error));

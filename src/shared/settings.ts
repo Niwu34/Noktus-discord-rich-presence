@@ -1,9 +1,10 @@
-import * as fs from "node:fs";
+﻿import * as fs from "node:fs";
 import * as path from "node:path";
 import { normalizeMpvProfile } from "./mpv-profile";
 import { normalizeSeriesTrackRules } from "./series-track-rules";
 import { normalizeServerUrl } from "./url-policy";
 import type {
+  DiscordPresenceSettings,
   AppSettings,
   MpvPresentation,
   PlaybackMode,
@@ -11,6 +12,7 @@ import type {
 } from "./types";
 
 export const SETTINGS_VERSION = 2;
+const DISCORD_CLIENT_ID_PATTERN = /^\d{5,32}$/;
 
 interface SettingsLogger {
   warn(...values: unknown[]): void;
@@ -41,6 +43,17 @@ function defaultServerName(serverUrl: string): string {
 
 function legacyServerId(serverUrl: string): string {
   return `legacy:${serverUrl}`;
+}
+
+function normalizeDiscordPresence(value: unknown): DiscordPresenceSettings {
+  const source = isRecord(value) ? value : {};
+  const rawClientId = typeof source.clientId === "string" ? source.clientId.trim() : "";
+  const clientId = DISCORD_CLIENT_ID_PATTERN.test(rawClientId) ? rawClientId : "";
+  return {
+    enabled: Boolean(source.enabled) && clientId.length > 0,
+    clientId,
+    shareArtwork: source.shareArtwork !== false,
+  };
 }
 
 function normalizeServerProfile(value: unknown): ServerProfile | null {
@@ -101,6 +114,7 @@ export function normalizeSettings(raw: unknown = {}): AppSettings {
     mpvPresentation,
     servers,
     seriesTrackRules: normalizeSeriesTrackRules(source.seriesTrackRules),
+    discordPresence: normalizeDiscordPresence(source.discordPresence),
   };
 
   if (activeServerId) normalized.activeServerId = activeServerId;

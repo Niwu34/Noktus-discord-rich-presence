@@ -40,6 +40,7 @@ test("migrates single-server settings into the server list", () => {
       seriesTrackRules: [],
       activeServerId: legacyId,
       mpvPath: "C:\\tools\\mpv.exe",
+      discordPresence: { enabled: false, clientId: "", shareArtwork: true },
     },
   );
 });
@@ -52,7 +53,33 @@ test("uses safe defaults for missing or unsupported settings", () => {
     mpvPresentation: "jellyfin",
     servers: [],
     seriesTrackRules: [],
+    discordPresence: { enabled: false, clientId: "", shareArtwork: true },
   });
+});
+
+test("normalizes Discord Rich Presence settings and rejects invalid client ids", () => {
+  assert.deepEqual(
+    normalizeSettings({
+      discordPresence: { enabled: true, clientId: " 123456789012345678 " },
+    }).discordPresence,
+    { enabled: true, clientId: "123456789012345678", shareArtwork: true },
+  );
+  assert.deepEqual(
+    normalizeSettings({
+      discordPresence: { enabled: true, clientId: "not-a-snowflake" },
+    }).discordPresence,
+    { enabled: false, clientId: "", shareArtwork: true },
+  );
+  assert.deepEqual(
+    normalizeSettings({
+      discordPresence: {
+        enabled: true,
+        clientId: "123456789012345678",
+        shareArtwork: false,
+      },
+    }).discordPresence,
+    { enabled: true, clientId: "123456789012345678", shareArtwork: false },
+  );
 });
 
 test("upserts, activates, and removes server profiles", () => {
@@ -192,6 +219,7 @@ test("round trips settings through the versioned JSON file", (t) => {
     ],
     activeServerId: "local-server",
     seriesTrackRules: [],
+    discordPresence: { enabled: false, clientId: "", shareArtwork: true },
   });
 });
 

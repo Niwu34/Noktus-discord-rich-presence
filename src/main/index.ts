@@ -1,4 +1,4 @@
-import {
+﻿import {
   app,
   BrowserWindow,
   clipboard,
@@ -24,6 +24,8 @@ import {
   supportsJellyfinWebVersion,
   supportsRuntimeTarget,
 } from "../shared/compatibility";
+import { DiscordPresence } from "./discord-presence";
+import { PlaybackPresenceWatcher } from "./playback-presence";
 import { createDiagnosticsReport, type NoktusDiagnostics } from "./diagnostics";
 import { installFileLogging } from "./logging";
 import { MpvController, normalizeMpvPresentation } from "./playback/mpv-controller";
@@ -90,6 +92,7 @@ import {
 } from "../shared/url-policy";
 import type {
   AppSettings,
+  DiscordPresenceSettings,
   MpvDiagnostic,
   MpvEventName,
   MpvEventPayload,
@@ -175,6 +178,11 @@ let windowStatePath: string | null = null;
 let logDirectory: string | null = null;
 let logFilePath: string | null = null;
 let persistedSettings: AppSettings = normalizeSettings();
+let discordConnected = false;
+const discordPresence = new DiscordPresence((connected) => {
+  discordConnected = connected;
+});
+const playbackPresence = new PlaybackPresenceWatcher(discordPresence);
 let persistedWindowState: WindowState | null = null;
 let activeSeriesTrackContext: SeriesTrackContext | null = null;
 let windowStateSaveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -752,6 +760,11 @@ function assertServersSender(event: SenderEvent): void {
   }
 }
 
+function applyDiscordPresenceSettings(settings: DiscordPresenceSettings): void {
+  playbackPresence.setShareArtwork(settings.shareArtwork);
+  discordPresence.configure(settings.enabled ? settings.clientId : "");
+}
+
 async function settingsSnapshot(): Promise<SettingsSnapshot> {
   return {
     playbackMode: currentMode,
@@ -761,6 +774,8 @@ async function settingsSnapshot(): Promise<SettingsSnapshot> {
     mpvProfile: mpvProfile || "",
     mpvDiagnostic: await currentMpvDiagnostic(),
     appVersion: app.getVersion(),
+    discordPresence: persistedSettings.discordPresence,
+    discordConnected,
   };
 }
 
@@ -793,6 +808,8 @@ function serversSnapshot(): ServerManagerSnapshot {
     connectionError: connectionError || undefined,
     statusMessage: serverStatusMessage || undefined,
     appVersion: app.getVersion(),
+    discordPresence: persistedSettings.discordPresence,
+    discordConnected,
   };
 }
 
@@ -1895,12 +1912,14 @@ async function applySettings(rawSettings: unknown): Promise<SettingsSnapshot> {
     mpvPresentation: source.mpvPresentation,
     mpvPath: source.mpvPath,
     mpvProfile: requestedProfile,
+    discordPresence: source.discordPresence,
   });
   const previousMpvPath = persistedSettings.mpvPath || "";
   const previousPresentation = mpvPresentation;
   const previousProfile = mpvProfile;
 
   savePersistedSettings(nextSettings);
+  applyDiscordPresenceSettings(nextSettings.discordPresence);
   startMpvFullscreen = nextSettings.startMpvFullscreen;
   mpvPresentation = normalizeMpvPresentation(nextSettings.mpvPresentation);
   mpvProfile = nextSettings.mpvProfile;
@@ -2712,6 +2731,9 @@ function createWindow({
 }
 
 app.on("before-quit", (event) => {
+  discordPresence.clear();
+  discordPresence.destroy();
+  playbackPresence.dispose();
   if (resumeRecoveryTimer) {
     clearTimeout(resumeRecoveryTimer);
     resumeRecoveryTimer = null;
@@ -2761,6 +2783,8 @@ app.whenReady().then(async () => {
       callback(false);
     },
   );
+  playbackPresence.install(session.defaultSession);
+  applyDiscordPresenceSettings(persistedSettings.discordPresence);
   registerIpc();
   installPowerMonitorRecovery();
   installMenu();

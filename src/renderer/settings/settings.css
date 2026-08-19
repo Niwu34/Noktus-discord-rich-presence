@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   color-scheme: dark;
   font-family:
     Inter,
@@ -108,6 +108,28 @@ code {
 
 #mpv-settings.inactive {
   opacity: 0.62;
+}
+
+#discord-settings {
+  display: grid;
+  gap: 16px;
+  padding: 17px;
+  border: 1px solid #2d3039;
+  border-radius: 10px;
+  background: rgb(25 27 34 / 72%);
+}
+
+#discord-settings.inactive {
+  opacity: 0.62;
+}
+
+#discord-settings.inactive #discord-client-id,
+#discord-settings.inactive #discord-artwork {
+  pointer-events: none;
+}
+
+.mpv-diagnostic[data-kind="pending"] {
+  border-color: #3b3f4b;
 }
 
 .mpv-setup {
